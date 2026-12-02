@@ -174,7 +174,8 @@
 .admin-latest-row > span:last-child { min-width: 0; display: grid; gap: 2px; }
 .admin-latest-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .admin-latest-row small { color: #97929d; font-size: .72rem; }
-.admin-mini-cover { flex: none; display: grid; place-items: center; width: 50px; height: 60px; border-radius: 5px 9px 9px 5px; box-shadow: 3px 5px 9px #0002; }
+.admin-mini-cover { position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 68px; overflow: hidden; border-radius: 5px 9px 9px 5px; box-shadow: 3px 5px 9px #0002; }
+.admin-mini-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 .mini-crime { background: #414c59; color: #fff; }.mini-classics { background: #d4bb93; color: #604833; }.mini-wuxia { background: #9fc7aa; color: #345846; }.mini-romance { background: #e4b6c7; color: #754a61; }.mini-manga { background: #eee277; color: #353122; }
 .admin-empty-small { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #aaa3ae; text-align: center; }
 .admin-empty-small button { border: 0; background: none; color: #785581; font-size: .85rem; font-weight: 700; }
@@ -326,7 +327,7 @@
   .admin-category { min-height: 110px; padding: 12px; }
   .admin-filters { flex-direction: column; }
   .admin-library-row { grid-template-columns: 43px minmax(0, 1fr) auto; gap: 10px; }
-  .admin-library-row .admin-mini-cover { width: 43px; height: 51px; }
+  .admin-library-row .admin-mini-cover { width: 43px; height: 58px; }
   .admin-library-rating { display: none; }
   .admin-row-link { grid-column: 2 / -1; width: max-content; }
   .admin-draft-grid { grid-template-columns: 1fr; }

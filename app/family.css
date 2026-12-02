@@ -40,7 +40,7 @@
 .family-nav-login { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 18px; border-radius: 999px; background: #54465e; color: #fff !important; font-size: .84rem; font-weight: 700; white-space: nowrap; box-shadow: 0 7px 15px #54465e2d; transition: transform .22s ease, background-color .22s ease; }
 .family-nav-login:hover { transform: translateY(-2px); background: #6b5577; }
 .family-menu-toggle { display: none; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 12px; background: #f1eaf1; color: #554760; cursor: pointer; }
-.family-genre-popover { position: absolute; top: calc(100% + 17px); left: 50%; width: min(510px, 85vw); padding: 19px; border: 1px solid #ebe2e9; border-radius: 22px; background: #fffefa; box-shadow: 0 24px 65px #3023392b; transform: translateX(-50%); animation: familyMenuIn .2s ease-out both; }
+.family-genre-popover { position: absolute; top: calc(100% + 17px); left: 50%; z-index: 90; width: min(510px, 85vw); padding: 19px; border: 1px solid #ebe2e9; border-radius: 22px; background: #fffefa; box-shadow: 0 24px 65px #3023392b; transform: translateX(-50%); animation: familyMenuIn .2s ease-out both; }
 .family-popover-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 5px 13px; }
 .family-popover-heading strong { font-size: 1rem; }
 .family-popover-heading span { font-size: .76rem; color: #99919a; }
@@ -67,7 +67,7 @@
     radial-gradient(ellipse 90% 70% at 90% 85%, rgba(230, 215, 242, 0.35), transparent);
   background-attachment: fixed;
   color: #2e2a33;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Container for fixed ambient background effects */
@@ -184,10 +184,13 @@
 
 /* Make all main homepage content sit crisply above ambient background */
 .bokk-home main,
-.bokk-home .family-nav-shell,
 .bokk-home .bokk-footer {
   position: relative;
   z-index: 2;
+}
+.bokk-home .family-nav-shell {
+  position: sticky;
+  z-index: 70;
 }
 
 /* Elevate Home Hero with subtle warmth & glass frosted glow */

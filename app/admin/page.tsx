@@ -25,9 +25,12 @@ import {
   UserCheck,
   Award,
   Upload,
+  Calendar,
 } from "lucide-react";
 import { GENRE_THEMES, type GenreId } from "@/lib/genres-data";
 import FamilyLogo from "@/components/FamilyLogo";
+import ReadingCalendarView from "@/components/ReadingCalendarView";
+import type { ReadingLogItem } from "@/lib/content/repository";
 import { createClient } from "@/lib/supabase/client";
 import {
   MAX_COVER_SOURCE_BYTES,
@@ -42,7 +45,8 @@ type AdminSection =
   | "blogs"
   | "review_editor"
   | "blog_editor"
-  | "about";
+  | "about"
+  | "calendar";
 
 interface AboutBookOption {
   id: string;
@@ -105,6 +109,8 @@ interface AdminReviewItem {
   stamp_variant: string;
   cover_style: string;
   cover_path?: string | null;
+  cover_url?: string | null;
+  finished_date?: string | null;
   metrics: Record<string, number>;
   review_id: string;
   review_title: string;
@@ -160,6 +166,7 @@ const EMPTY_REVIEW_FORM = {
   translator: "",
   publisher: "",
   page_count: "" as number | "",
+  finished_date: "",
   synopsis: "",
   cover_path: "",
   review_title: "",
@@ -245,6 +252,43 @@ export default function AdminPage() {
   const [selectingRankSlot, setSelectingRankSlot] = useState<number | null>(null);
   const [modalSearch, setModalSearch] = useState("");
   const [modalGenreFilter, setModalGenreFilter] = useState<GenreId | "all">("all");
+
+  // Reading Calendar state
+  const [readingLogs, setReadingLogs] = useState<ReadingLogItem[]>([]);
+  const [calendarNeedsMigration, setCalendarNeedsMigration] = useState(false);
+  const [calendarModalDate, setCalendarModalDate] = useState<string | null>(null);
+  const [calendarBookId, setCalendarBookId] = useState("");
+  const [calendarNote, setCalendarNote] = useState("");
+  const [calendarSearch, setCalendarSearch] = useState("");
+  const [calendarGenreFilter, setCalendarGenreFilter] = useState<GenreId | "all">("all");
+  const [calendarSaving, setCalendarSaving] = useState(false);
+  const [copiedCalendarSql, setCopiedCalendarSql] = useState(false);
+
+  const filteredCalendarBooks = useMemo(() => {
+    const source: AboutBookOption[] =
+      aboutBooksList.length > 0
+        ? aboutBooksList
+        : reviews.map((r) => ({
+            id: r.book_id,
+            title: r.book_title,
+            author: r.author,
+            english_title: r.english_title,
+            cover_path: r.cover_path,
+            cover_url: r.cover_url,
+            genre_slug: r.genre_slug,
+          }));
+    return source.filter((book) => {
+      const matchesGenre =
+        calendarGenreFilter === "all" || book.genre_slug === calendarGenreFilter;
+      const q = calendarSearch.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        `${book.title} ${book.english_title || ""} ${book.author}`
+          .toLowerCase()
+          .includes(q);
+      return matchesGenre && matchesSearch;
+    });
+  }, [aboutBooksList, reviews, calendarGenreFilter, calendarSearch]);
 
   const filteredModalBooks = useMemo(() => {
     return aboutBooksList.filter((book) => {
@@ -421,6 +465,132 @@ export default function AdminPage() {
     }
   }
 
+  async function loadReadingLogs() {
+    try {
+      const res = await fetch("/api/admin/reading-calendar");
+      const json = await res.json();
+      if (json.success) {
+        setCalendarNeedsMigration(Boolean(json.needsMigration));
+        if (Array.isArray(json.data)) {
+          setReadingLogs(json.data);
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to load reading logs:", e);
+    }
+  }
+
+  function openCalendarAddModal(dateStr: string) {
+    setCalendarModalDate(dateStr);
+    setCalendarBookId("");
+    setCalendarNote("");
+    setCalendarSearch("");
+    setCalendarGenreFilter("all");
+  }
+
+  async function handleSaveCalendarLog(e: FormEvent) {
+    e.preventDefault();
+    if (!calendarModalDate || !calendarBookId) {
+      setNotice({ type: "error", text: "กรุณาเลือกหนังสือและวันที่อ่านจบ" });
+      return;
+    }
+    setCalendarSaving(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/reading-calendar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          book_id: calendarBookId,
+          read_date: calendarModalDate,
+          note: calendarNote,
+        }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        if (json.needsMigration) setCalendarNeedsMigration(true);
+        throw new Error(json.error || "บันทึกไม่สำเร็จ");
+      }
+      setCalendarModalDate(null);
+      setNotice({ type: "success", text: "บันทึกหนังสือลงปฏิทินการอ่านเรียบร้อยแล้ว!" });
+      await loadReadingLogs();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setNotice({ type: "error", text: msg });
+    } finally {
+      setCalendarSaving(false);
+    }
+  }
+
+  async function handleDeleteCalendarLog(log: ReadingLogItem) {
+    if (!window.confirm(`ต้องการลบ "${log.book?.title || "รายการนี้"}" ออกจากปฏิทินการอ่านใช่หรือไม่?`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/reading-calendar?id=${encodeURIComponent(log.id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || "ลบไม่สำเร็จ");
+      setNotice({ type: "success", text: "ลบรายการออกจากปฏิทินการอ่านแล้ว" });
+      await loadReadingLogs();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setNotice({ type: "error", text: msg });
+    }
+  }
+
+  function copyCalendarMigrationSql() {
+    const sql = `begin;
+
+create table if not exists public.reading_logs (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books (id) on delete cascade,
+  read_date date not null,
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists reading_logs_date_idx on public.reading_logs (read_date desc);
+create index if not exists reading_logs_book_idx on public.reading_logs (book_id);
+create unique index if not exists reading_logs_book_date_uidx on public.reading_logs (book_id, read_date);
+
+alter table public.reading_logs enable row level security;
+
+revoke all on public.reading_logs from public, anon, authenticated;
+grant select on public.reading_logs to anon, authenticated;
+grant insert, update, delete on public.reading_logs to authenticated;
+
+drop policy if exists reading_logs_read on public.reading_logs;
+create policy reading_logs_read on public.reading_logs for select to anon, authenticated using (true);
+
+drop policy if exists reading_logs_write on public.reading_logs;
+create policy reading_logs_write on public.reading_logs for all to authenticated
+using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role in ('admin', 'editor')))
+with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role in ('admin', 'editor')));
+
+do $$ begin
+  if to_regclass('public.bookshelf_imports') is not null then
+    insert into public.reading_logs (book_id, read_date, note)
+    select
+      bi.book_id,
+      left(bi.raw_data->>'Ended Reading On', 10)::date as read_date,
+      coalesce(nullif(trim(bi.raw_data->>'Short note'), ''), '') as note
+    from public.bookshelf_imports bi
+    join public.books b on b.id = bi.book_id
+    where bi.book_id is not null
+      and coalesce(bi.raw_data->>'Ended Reading On', '') ~ '^\\d{4}-\\d{2}-\\d{2}'
+    on conflict (book_id, read_date) do nothing;
+  end if;
+end $$;
+
+commit;`;
+    navigator.clipboard.writeText(sql);
+    setCopiedCalendarSql(true);
+    setTimeout(() => setCopiedCalendarSql(false), 3000);
+  }
+
   // Load reviews and blogs from API
   async function loadAllData() {
     setLoading(true);
@@ -429,6 +599,7 @@ export default function AdminPage() {
         fetch("/api/admin/reviews"),
         fetch("/api/admin/blog-posts"),
         loadAboutData(),
+        loadReadingLogs(),
       ]);
 
       if (revRes.ok) {
@@ -483,6 +654,7 @@ export default function AdminPage() {
         translator: item.translator || "",
         publisher: item.publisher || "",
         page_count: item.page_count || "",
+        finished_date: item.finished_date || "",
         synopsis: item.synopsis || item.summary,
         cover_path: item.cover_path || "",
         review_title: item.review_title,
@@ -573,14 +745,10 @@ export default function AdminPage() {
       return;
     }
 
-    if (
-      !reviewForm.book_title.trim() ||
-      !reviewForm.author.trim() ||
-      (reviewForm.status === "published" && !reviewForm.summary.trim())
-    ) {
+    if (!reviewForm.book_title.trim() || !reviewForm.author.trim()) {
       setNotice({
         type: "error",
-        text: "กรุณากรอกชื่อหนังสือ ผู้แต่ง และคำโปรยก่อนเผยแพร่",
+        text: "กรุณากรอกชื่อหนังสือและผู้แต่ง",
       });
       return;
     }
@@ -595,6 +763,7 @@ export default function AdminPage() {
       translator: reviewForm.translator.trim() || null,
       publisher: reviewForm.publisher.trim() || null,
       page_count: Number(reviewForm.page_count) || null,
+      finished_date: reviewForm.finished_date || null,
       synopsis: reviewForm.synopsis.trim() || reviewForm.summary.trim(),
       cover_path: reviewForm.cover_path || null,
       review_title:
@@ -1064,6 +1233,18 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
           <button
             type="button"
             onClick={() => {
+              setActiveSection("calendar");
+              loadReadingLogs();
+            }}
+            className={activeSection === "calendar" ? "active" : ""}
+          >
+            <Calendar size={19} />
+            <span>ปฏิทินการอ่าน</span>
+            <small>{readingLogs.length}</small>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setActiveSection("about");
               loadAboutData();
             }}
@@ -1106,6 +1287,7 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
               {activeSection === "overview" && "ภาพรวมของระบบ"}
               {activeSection === "reviews" && "จัดการรีวิวและคลังหนังสือ"}
               {activeSection === "blogs" && "จัดการบทความบล็อก"}
+              {activeSection === "calendar" && "ปฏิทินการอ่าน & Export ภาพสรุปรายเดือน/รายปี"}
               {activeSection === "about" &&
                 "จัดการหน้าเกี่ยวกับเรา (About Me) และ 10 อันดับหนังสือในดวงใจ"}
               {activeSection === "review_editor" &&
@@ -1342,7 +1524,16 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
                           <span
                             className={`admin-mini-cover mini-${item.genre_slug}`}
                           >
-                            <BookOpenText size={21} />
+                            {item.cover_url ? (
+                              <img
+                                src={item.cover_url}
+                                alt={item.book_title}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            ) : (
+                              <BookOpenText size={21} />
+                            )}
                           </span>
                           <span style={{ overflow: "hidden" }}>
                             <strong>{item.book_title}</strong>
@@ -1481,7 +1672,16 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
                       <span
                         className={`admin-mini-cover mini-${item.genre_slug}`}
                       >
-                        <BookOpenText size={22} />
+                        {item.cover_url ? (
+                          <img
+                            src={item.cover_url}
+                            alt={item.book_title}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <BookOpenText size={22} />
+                        )}
                       </span>
                       <div style={{ minWidth: 0 }}>
                         <div
@@ -1831,6 +2031,23 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
                       />
                     </div>
 
+                    <div className="workspace-field">
+                      <label htmlFor="form-finished-date">
+                        วันที่อ่านจบ (แสดงในปฏิทินการอ่าน)
+                      </label>
+                      <input
+                        id="form-finished-date"
+                        type="date"
+                        value={reviewForm.finished_date}
+                        onChange={(e) =>
+                          setReviewForm({
+                            ...reviewForm,
+                            finished_date: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+
                     <div className="workspace-field admin-field-wide">
                       <label htmlFor="form-cover">รูปปกหนังสือ</label>
                       <div className="admin-cover-upload">
@@ -1885,11 +2102,10 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
 
                     <div className="workspace-field admin-field-wide">
                       <label htmlFor="form-synopsis">
-                        เรื่องย่อ (Synopsis) <span>*</span>
+                        เรื่องย่อ (Synopsis)
                       </label>
                       <textarea
                         id="form-synopsis"
-                        required
                         rows={4}
                         value={reviewForm.synopsis}
                         onChange={(e) =>
@@ -2025,11 +2241,10 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
 
                     <div className="workspace-field admin-field-wide">
                       <label htmlFor="form-summary">
-                        คำโปรยรีวิวสั้น <span>*</span>
+                        คำโปรยรีวิวสั้น
                       </label>
                       <textarea
                         id="form-summary"
-                        required
                         rows={6}
                         value={reviewForm.summary}
                         onChange={(e) =>
@@ -3177,6 +3392,82 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
               </form>
             </>
           )}
+
+          {/* ============================================================== */}
+          {/* 7. READING CALENDAR MANAGER & PNG EXPORT                       */}
+          {/* ============================================================== */}
+          {activeSection === "calendar" && (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <p className="workspace-eyebrow">READING CALENDAR</p>
+                  <h1>ปฏิทินการอ่าน (รายเดือน &amp; รายปี)</h1>
+                  <p>
+                    บันทึกวันที่อ่านหนังสือจบแต่ละเล่ม ดูสถิติการอ่านรายเดือน/รายปี
+                    และกด Export เป็นรูปภาพ PNG ความคมชัดสูงได้ทันที
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                  <Link
+                    href="/calendar"
+                    target="_blank"
+                    className="admin-secondary-button"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                  >
+                    <ExternalLink size={16} /> ดูหน้าปฏิทินจริง
+                  </Link>
+                  <button
+                    type="button"
+                    className="workspace-primary-button"
+                    onClick={() => {
+                      const now = new Date();
+                      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                      openCalendarAddModal(todayStr);
+                    }}
+                  >
+                    <Plus size={18} /> บันทึกหนังสือที่อ่าน
+                  </button>
+                </div>
+              </div>
+
+              {calendarNeedsMigration && (
+                <div className="admin-sql-banner">
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <p style={{ margin: 0, fontWeight: 700 }}>
+                      ⚠️ ยังไม่ได้สร้างตาราง <code>reading_logs</code> ใน Supabase
+                      กรุณาคัดลอก SQL ด้านล่างไปรันใน Supabase SQL Editor (หรือไฟล์{" "}
+                      <code>supabase/migrations/202612010009_reading_calendar.sql</code>)
+                    </p>
+                    <button
+                      type="button"
+                      className="workspace-primary-button"
+                      style={{ minHeight: "38px", padding: "6px 14px", fontSize: "0.84rem" }}
+                      onClick={copyCalendarMigrationSql}
+                    >
+                      {copiedCalendarSql ? <Check size={15} /> : <Copy size={15} />}
+                      <span>{copiedCalendarSql ? "คัดลอก SQL แล้ว!" : "คัดลอก SQL Migration"}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <ReadingCalendarView
+                logs={readingLogs}
+                editable
+                readerName={aboutForm.name || "Family JS"}
+                onAddForDate={openCalendarAddModal}
+                onDeleteLog={handleDeleteCalendarLog}
+              />
+            </>
+          )}
         </main>
       </div>
 
@@ -3722,6 +4013,309 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Add Reading Calendar Log Modal */}
+      {calendarModalDate !== null && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !calendarSaving && setCalendarModalDate(null)}
+        >
+          <form
+            className="book-picker-modal"
+            onSubmit={handleSaveCalendarLog}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            style={{ maxWidth: "660px" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "3px 10px",
+                    borderRadius: "999px",
+                    background: "#f3e8ff",
+                    color: "#6d4e81",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  <Calendar size={13} /> READING CALENDAR
+                </span>
+                <h3
+                  style={{
+                    margin: "6px 0 0",
+                    fontSize: "1.25rem",
+                    fontWeight: 700,
+                    color: "#1f1823",
+                  }}
+                >
+                  บันทึกหนังสือที่อ่านจบ
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCalendarModalDate(null)}
+                style={{
+                  background: "#f3edf7",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: "36px",
+                  height: "36px",
+                  display: "grid",
+                  placeItems: "center",
+                  cursor: "pointer",
+                  color: "#6b6271",
+                }}
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "180px 1fr",
+                gap: "12px",
+              }}
+            >
+              <div className="workspace-field">
+                <label htmlFor="cal-read-date">
+                  วันที่อ่านจบ <span>*</span>
+                </label>
+                <input
+                  id="cal-read-date"
+                  type="date"
+                  required
+                  value={calendarModalDate}
+                  onChange={(e) => setCalendarModalDate(e.target.value)}
+                />
+              </div>
+              <div className="workspace-field">
+                <label htmlFor="cal-read-note">โน้ตสั้น ๆ (ไม่บังคับ)</label>
+                <input
+                  id="cal-read-note"
+                  type="text"
+                  value={calendarNote}
+                  onChange={(e) => setCalendarNote(e.target.value)}
+                  placeholder="เช่น อ่านจบตี 2 สนุกจนวางไม่ลง..."
+                />
+              </div>
+            </div>
+
+            {/* Book search & genre filter */}
+            <div style={{ display: "grid", gap: "10px" }}>
+              <div style={{ position: "relative" }}>
+                <Search
+                  size={17}
+                  style={{
+                    position: "absolute",
+                    left: "14px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "#8c8291",
+                    pointerEvents: "none",
+                  }}
+                />
+                <input
+                  type="text"
+                  value={calendarSearch}
+                  onChange={(e) => setCalendarSearch(e.target.value)}
+                  placeholder="พิมพ์ค้นหาชื่อหนังสือ หรือผู้เขียนจากคลัง..."
+                  style={{
+                    width: "100%",
+                    padding: "10px 14px 10px 40px",
+                    borderRadius: "12px",
+                    border: "1.5px solid #d5c8de",
+                    fontSize: "0.92rem",
+                    outline: "none",
+                    background: "#fff",
+                  }}
+                />
+              </div>
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setCalendarGenreFilter("all")}
+                  style={{
+                    padding: "5px 12px",
+                    borderRadius: "999px",
+                    border: "none",
+                    fontSize: "0.78rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    background: calendarGenreFilter === "all" ? "#6d4e81" : "#f2edf5",
+                    color: calendarGenreFilter === "all" ? "#fff" : "#5e5466",
+                  }}
+                >
+                  ทุกหมวด
+                </button>
+                {GENRE_IDS.map((gId) => (
+                  <button
+                    key={gId}
+                    type="button"
+                    onClick={() => setCalendarGenreFilter(gId)}
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: "999px",
+                      border: "none",
+                      fontSize: "0.78rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      background: calendarGenreFilter === gId ? "#6d4e81" : "#f2edf5",
+                      color: calendarGenreFilter === gId ? "#fff" : "#5e5466",
+                    }}
+                  >
+                    {GENRE_THEMES[gId].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Book list */}
+            <div
+              style={{
+                maxHeight: "300px",
+                overflowY: "auto",
+                display: "grid",
+                gap: "8px",
+                paddingRight: "4px",
+              }}
+            >
+              {filteredCalendarBooks.length === 0 ? (
+                <div style={{ padding: "28px", textAlign: "center", color: "#8c8291" }}>
+                  ไม่พบหนังสือที่ตรงกับคำค้นหา
+                </div>
+              ) : (
+                filteredCalendarBooks.map((b) => {
+                  const isSelected = calendarBookId === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setCalendarBookId(b.id)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "42px 1fr auto",
+                        gap: "12px",
+                        alignItems: "center",
+                        padding: "8px 12px",
+                        borderRadius: "12px",
+                        border: isSelected ? "2px solid #6d4e81" : "1px solid #ebe5ef",
+                        background: isSelected ? "#f6effb" : "#faf8fb",
+                        textAlign: "left",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "42px",
+                          height: "58px",
+                          borderRadius: "5px",
+                          overflow: "hidden",
+                          background: "#312636",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {b.cover_url ? (
+                          <img
+                            src={b.cover_url}
+                            alt={b.title}
+                            loading="lazy"
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              display: "grid",
+                              placeItems: "center",
+                              fontSize: "0.58rem",
+                              color: "#c3b5c7",
+                            }}
+                          >
+                            ไม่มีรูป
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <strong
+                          style={{
+                            display: "block",
+                            fontSize: "0.92rem",
+                            color: "#221b28",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {b.title}
+                        </strong>
+                        <span style={{ fontSize: "0.78rem", color: "#746b7d" }}>
+                          โดย {b.author || "ไม่ระบุผู้แต่ง"}
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                            padding: "4px 10px",
+                            borderRadius: "999px",
+                            background: "#6d4e81",
+                            color: "#fff",
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                          }}
+                        >
+                          <Check size={13} /> เลือกแล้ว
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="modal-actions" style={{ marginTop: "4px" }}>
+              <button
+                type="button"
+                className="modal-btn-cancel"
+                onClick={() => setCalendarModalDate(null)}
+                disabled={calendarSaving}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                className="workspace-primary-button"
+                disabled={calendarSaving || !calendarBookId}
+              >
+                {calendarSaving ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" /> กำลังบันทึก...
+                  </>
+                ) : (
+                  "บันทึกลงปฏิทิน"
+                )}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

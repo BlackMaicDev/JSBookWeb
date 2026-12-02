@@ -46,6 +46,25 @@ export interface AboutProfileData {
   };
 }
 
+export interface ReadingLogItem {
+  id: string;
+  book_id: string;
+  read_date: string; // YYYY-MM-DD
+  note: string;
+  book?: {
+    id: string;
+    title: string;
+    english_title?: string | null;
+    author: string;
+    cover_path?: string | null;
+    cover_url?: string | null;
+    page_count?: number | null;
+    publisher?: string | null;
+    genre_slug?: GenreId | string;
+    rating?: number | null;
+  } | null;
+}
+
 /** The public pages consume this shape, regardless of where content is stored. */
 export interface ContentRepository {
   getGenre(id: GenreId): Promise<GenreThemeConfig | null>;
@@ -53,6 +72,7 @@ export interface ContentRepository {
   getBlogPost(slug: BlogPost["slug"]): Promise<BlogPost | undefined>;
   getLibraryStats(): Promise<LibraryStats>;
   getAboutProfile(): Promise<AboutProfileData>;
+  getReadingLogs(): Promise<ReadingLogItem[]>;
 }
 
 // Supabase client instance for public content queries with ISR cache
@@ -330,6 +350,83 @@ const supabaseContent: ContentRepository = {
       };
     } catch {
       return defaultData;
+    }
+  },
+
+  async getReadingLogs(): Promise<ReadingLogItem[]> {
+    const supabase = getPublicSupabase();
+    try {
+      const [logsRes, shelvesRes] = await Promise.all([
+        supabase
+          .from("reading_logs")
+          .select(`
+            id,
+            book_id,
+            read_date,
+            note,
+            book:books (
+              id,
+              title,
+              english_title,
+              author,
+              cover_path,
+              page_count,
+              publisher
+            )
+          `)
+          .order("read_date", { ascending: true })
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("genre_shelf_items")
+          .select("genre_slug, review:reviews(book_id, rating)"),
+      ]);
+
+      if (logsRes.error || !logsRes.data) return [];
+
+      const bookMetaMap: Record<string, { genre_slug: string; rating: number | null }> = {};
+      (shelvesRes.data || []).forEach((s: { genre_slug: string; review: unknown }) => {
+        const rev = Array.isArray(s.review) ? s.review[0] : s.review;
+        const typedRev = rev as { book_id?: string; rating?: number | null } | null;
+        if (typedRev?.book_id) {
+          bookMetaMap[typedRev.book_id] = {
+            genre_slug: s.genre_slug,
+            rating: typedRev.rating == null ? null : Number(typedRev.rating),
+          };
+        }
+      });
+
+      return logsRes.data.map((row) => {
+        const book = Array.isArray(row.book) ? row.book[0] : row.book;
+        const cover_url = book?.cover_path
+          ? book.cover_path.startsWith("http")
+            ? book.cover_path
+            : supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl
+          : null;
+        const meta = book?.id ? bookMetaMap[book.id] : undefined;
+
+        return {
+          id: row.id,
+          book_id: row.book_id,
+          read_date: row.read_date,
+          note: row.note || "",
+          book: book
+            ? {
+                id: book.id,
+                title: book.title,
+                english_title: book.english_title,
+                author: book.author,
+                cover_path: book.cover_path,
+                cover_url,
+                page_count: book.page_count,
+                publisher: book.publisher,
+                genre_slug: meta?.genre_slug || "crime",
+                rating: meta?.rating ?? null,
+              }
+            : null,
+        };
+      });
+    } catch {
+      return [];
     }
   },
 };

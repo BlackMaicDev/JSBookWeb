@@ -7,6 +7,7 @@ import "./workspace.css";
 import "./family.css";
 import "./bookshelf.css";
 import "./cabinet.css";
+import "./calendar.css";
 
 const cinzel = Cinzel({
   variable: "--font-cinzel",
