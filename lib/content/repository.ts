@@ -65,6 +65,42 @@ export interface ReadingLogItem {
   } | null;
 }
 
+export type SeriesMapTheme = "noir" | "parchment" | "jade" | "rose" | "aurora";
+
+export interface BookSeriesItem {
+  id: string;
+  book_id: string;
+  volume_number: number;
+  volume_label: string;
+  note: string;
+  book?: {
+    id: string;
+    title: string;
+    english_title?: string | null;
+    author: string;
+    cover_path?: string | null;
+    cover_url?: string | null;
+    synopsis?: string;
+    page_count?: number | null;
+    publisher?: string | null;
+    genre_slug?: GenreId | string;
+    rating?: number | null;
+    tags?: string[];
+  } | null;
+}
+
+export interface BookSeriesData {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  theme: SeriesMapTheme;
+  is_published: boolean;
+  sort_order: number;
+  items: BookSeriesItem[];
+}
+
 /** The public pages consume this shape, regardless of where content is stored. */
 export interface ContentRepository {
   getGenre(id: GenreId): Promise<GenreThemeConfig | null>;
@@ -73,6 +109,7 @@ export interface ContentRepository {
   getLibraryStats(): Promise<LibraryStats>;
   getAboutProfile(): Promise<AboutProfileData>;
   getReadingLogs(): Promise<ReadingLogItem[]>;
+  getBookSeries(): Promise<BookSeriesData[]>;
 }
 
 // Supabase client instance for public content queries with ISR cache
@@ -423,6 +460,140 @@ const supabaseContent: ContentRepository = {
                 rating: meta?.rating ?? null,
               }
             : null,
+        };
+      });
+    } catch {
+      return [];
+    }
+  },
+
+  async getBookSeries(): Promise<BookSeriesData[]> {
+    const supabase = getPublicSupabase();
+    try {
+      const [seriesRes, shelvesRes] = await Promise.all([
+        supabase
+          .from("book_series")
+          .select(`
+            id,
+            slug,
+            title,
+            subtitle,
+            description,
+            theme,
+            is_published,
+            sort_order,
+            items:book_series_items (
+              id,
+              book_id,
+              volume_number,
+              volume_label,
+              note,
+              book:books (
+                id,
+                title,
+                english_title,
+                author,
+                cover_path,
+                synopsis,
+                page_count,
+                publisher
+              )
+            )
+          `)
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("genre_shelf_items")
+          .select("genre_slug, review:reviews(book_id, rating, tags)"),
+      ]);
+
+      if (seriesRes.error || !seriesRes.data) return [];
+
+      const bookMetaMap: Record<
+        string,
+        { genre_slug: string; rating: number | null; tags: string[] }
+      > = {};
+      (shelvesRes.data || []).forEach((s: { genre_slug: string; review: unknown }) => {
+        const rev = Array.isArray(s.review) ? s.review[0] : s.review;
+        const typed = rev as {
+          book_id?: string;
+          rating?: number | null;
+          tags?: string[];
+        } | null;
+        if (typed?.book_id) {
+          bookMetaMap[typed.book_id] = {
+            genre_slug: s.genre_slug,
+            rating: typed.rating == null ? null : Number(typed.rating),
+            tags: Array.isArray(typed.tags) ? typed.tags : [],
+          };
+        }
+      });
+
+      const validThemes = new Set<SeriesMapTheme>([
+        "noir",
+        "parchment",
+        "jade",
+        "rose",
+        "aurora",
+      ]);
+
+      return seriesRes.data.map((series) => {
+        const rawItems = Array.isArray(series.items) ? series.items : [];
+        const items: BookSeriesItem[] = rawItems
+          .sort((a, b) => (a.volume_number || 0) - (b.volume_number || 0))
+          .map((it) => {
+            const book = Array.isArray(it.book) ? it.book[0] : it.book;
+            const cover_url = book?.cover_path
+              ? book.cover_path.startsWith("http")
+                ? book.cover_path
+                : supabase.storage
+                    .from("book-covers")
+                    .getPublicUrl(book.cover_path).data.publicUrl
+              : null;
+            const meta = book?.id ? bookMetaMap[book.id] : undefined;
+
+            return {
+              id: it.id,
+              book_id: it.book_id,
+              volume_number: it.volume_number,
+              volume_label: it.volume_label || "",
+              note: it.note || "",
+              book: book
+                ? {
+                    id: book.id,
+                    title: book.title,
+                    english_title: book.english_title,
+                    author: book.author,
+                    cover_path: book.cover_path,
+                    cover_url,
+                    synopsis: book.synopsis || "",
+                    page_count: book.page_count,
+                    publisher: book.publisher,
+                    genre_slug: meta?.genre_slug || "crime",
+                    rating: meta?.rating ?? null,
+                    tags: meta?.tags || [],
+                  }
+                : null,
+            };
+          });
+
+        const safeTheme: SeriesMapTheme = validThemes.has(
+          series.theme as SeriesMapTheme,
+        )
+          ? (series.theme as SeriesMapTheme)
+          : "noir";
+
+        return {
+          id: series.id,
+          slug: series.slug,
+          title: series.title,
+          subtitle: series.subtitle || "",
+          description: series.description || "",
+          theme: safeTheme,
+          is_published: Boolean(series.is_published),
+          sort_order: series.sort_order ?? 0,
+          items,
         };
       });
     } catch {

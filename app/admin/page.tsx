@@ -26,11 +26,13 @@ import {
   Award,
   Upload,
   Calendar,
+  Map as MapIcon,
 } from "lucide-react";
 import { GENRE_THEMES, type GenreId } from "@/lib/genres-data";
 import FamilyLogo from "@/components/FamilyLogo";
 import ReadingCalendarView from "@/components/ReadingCalendarView";
-import type { ReadingLogItem } from "@/lib/content/repository";
+import AdminSeriesManager from "@/components/AdminSeriesManager";
+import type { BookSeriesData, ReadingLogItem } from "@/lib/content/repository";
 import { createClient } from "@/lib/supabase/client";
 import {
   MAX_COVER_SOURCE_BYTES,
@@ -46,7 +48,8 @@ type AdminSection =
   | "review_editor"
   | "blog_editor"
   | "about"
-  | "calendar";
+  | "calendar"
+  | "series";
 
 interface AboutBookOption {
   id: string;
@@ -256,6 +259,10 @@ export default function AdminPage() {
   // Reading Calendar state
   const [readingLogs, setReadingLogs] = useState<ReadingLogItem[]>([]);
   const [calendarNeedsMigration, setCalendarNeedsMigration] = useState(false);
+
+  // Book Series state
+  const [seriesList, setSeriesList] = useState<BookSeriesData[]>([]);
+  const [seriesNeedsMigration, setSeriesNeedsMigration] = useState(false);
   const [calendarModalDate, setCalendarModalDate] = useState<string | null>(null);
   const [calendarBookId, setCalendarBookId] = useState("");
   const [calendarNote, setCalendarNote] = useState("");
@@ -591,6 +598,21 @@ commit;`;
     setTimeout(() => setCopiedCalendarSql(false), 3000);
   }
 
+  async function loadSeriesData() {
+    try {
+      const res = await fetch("/api/admin/series");
+      const json = await res.json();
+      if (json.success) {
+        setSeriesNeedsMigration(Boolean(json.needsMigration));
+        if (Array.isArray(json.data)) {
+          setSeriesList(json.data);
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to load series data:", e);
+    }
+  }
+
   // Load reviews and blogs from API
   async function loadAllData() {
     setLoading(true);
@@ -600,6 +622,7 @@ commit;`;
         fetch("/api/admin/blog-posts"),
         loadAboutData(),
         loadReadingLogs(),
+        loadSeriesData(),
       ]);
 
       if (revRes.ok) {
@@ -1233,6 +1256,18 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
           <button
             type="button"
             onClick={() => {
+              setActiveSection("series");
+              loadSeriesData();
+            }}
+            className={activeSection === "series" ? "active" : ""}
+          >
+            <MapIcon size={19} />
+            <span>จัดการซีรีส์ (Map)</span>
+            <small>{seriesList.length}</small>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setActiveSection("calendar");
               loadReadingLogs();
             }}
@@ -1287,6 +1322,7 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
               {activeSection === "overview" && "ภาพรวมของระบบ"}
               {activeSection === "reviews" && "จัดการรีวิวและคลังหนังสือ"}
               {activeSection === "blogs" && "จัดการบทความบล็อก"}
+              {activeSection === "series" && "จัดการซีรีส์หนังสือ & แผนที่เส้นทางการอ่าน"}
               {activeSection === "calendar" && "ปฏิทินการอ่าน & Export ภาพสรุปรายเดือน/รายปี"}
               {activeSection === "about" &&
                 "จัดการหน้าเกี่ยวกับเรา (About Me) และ 10 อันดับหนังสือในดวงใจ"}
@@ -3467,6 +3503,30 @@ CREATE POLICY "allow_all_blog" ON public.blog_posts FOR ALL USING (true) WITH CH
                 onDeleteLog={handleDeleteCalendarLog}
               />
             </>
+          )}
+
+          {/* ============================================================== */}
+          {/* 8. BOOK SERIES MANAGER (MAP BUILDER)                           */}
+          {/* ============================================================== */}
+          {activeSection === "series" && (
+            <AdminSeriesManager
+              books={
+                aboutBooksList.length > 0
+                  ? aboutBooksList
+                  : reviews.map((r) => ({
+                      id: r.book_id,
+                      title: r.book_title,
+                      author: r.author,
+                      english_title: r.english_title,
+                      cover_url: r.cover_url,
+                      genre_slug: r.genre_slug,
+                    }))
+              }
+              seriesList={seriesList}
+              needsMigration={seriesNeedsMigration}
+              onReload={loadSeriesData}
+              onNotify={setNotice}
+            />
           )}
         </main>
       </div>

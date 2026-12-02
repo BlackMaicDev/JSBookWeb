@@ -19,7 +19,7 @@ export const genreOrder: GenreId[] = [
   "manga",
 ];
 
-export function GenreNav({ active }: { active?: GenreId | "blog" | "about" | "calendar" }) {
+export function GenreNav({ active }: { active?: GenreId | "blog" | "about" | "calendar" | "series" }) {
   return <FamilyNav active={active} />;
 }
 

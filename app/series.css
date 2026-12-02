@@ -1,0 +1,1066 @@
+/* Book Series Journey Map Styles */
+
+.series-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 70% 40% at 15% 0%, rgba(235, 212, 198, 0.45), transparent),
+    radial-gradient(ellipse 60% 45% at 88% 12%, rgba(215, 204, 232, 0.35), transparent),
+    linear-gradient(180deg, #faf7f2 0%, #f4efe8 55%, #faf8f5 100%);
+  color: #272129;
+}
+
+.series-hero {
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 66px) clamp(20px, 4vw, 40px) 22px;
+}
+
+.series-hero h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #241d26;
+}
+
+.series-hero p.series-lead {
+  max-width: 680px;
+  color: #6d6472;
+  font-size: 1.02rem;
+  line-height: 1.75;
+}
+
+.series-page-main {
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 40px) 92px;
+}
+
+.series-showcase {
+  display: grid;
+  gap: 28px;
+}
+
+/* Empty Atlas State */
+.series-empty-atlas {
+  padding: 64px 28px;
+  border-radius: 30px;
+  background: #ffffff;
+  border: 1px dashed #d6cadb;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 16px 40px rgba(45, 32, 54, 0.06);
+}
+
+.series-empty-compass {
+  width: 82px;
+  height: 82px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #f3e9f7, #fceee4);
+  color: #6d4e81;
+  display: grid;
+  place-items: center;
+}
+
+.series-empty-atlas h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #28212d;
+}
+
+.series-empty-atlas p {
+  max-width: 520px;
+  color: #776d7d;
+  line-height: 1.7;
+}
+
+.series-empty-cta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #6d4e81;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(109, 78, 129, 0.28);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.series-empty-cta:hover {
+  transform: translateY(-2px);
+  background: #5b3b70;
+}
+
+/* Top Atlas Directory Strip */
+.series-atlas-strip {
+  display: grid;
+  gap: 12px;
+}
+
+.series-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.series-strip-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #7d6287;
+}
+
+.series-strip-head small {
+  color: #8b8192;
+  font-size: 0.82rem;
+}
+
+.series-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.series-atlas-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1.5px solid #e7dfe9;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(42, 30, 50, 0.05);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.series-atlas-card:hover {
+  transform: translateY(-3px);
+  border-color: #bca6c9;
+  box-shadow: 0 14px 28px rgba(42, 30, 50, 0.1);
+}
+
+.series-atlas-card.is-active {
+  border-color: #6d4e81;
+  background: linear-gradient(135deg, #ffffff, #faf4fc);
+  box-shadow: 0 14px 32px rgba(109, 78, 129, 0.16), 0 0 0 3px rgba(109, 78, 129, 0.12);
+}
+
+.series-card-stack {
+  position: relative;
+  width: 74px;
+  height: 76px;
+  flex-shrink: 0;
+}
+
+.series-stack-book {
+  position: absolute;
+  top: 4px;
+  left: calc(var(--stack-i, 0) * 9px);
+  width: 44px;
+  height: 64px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #2e2536;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  transform: rotate(calc((var(--stack-i, 0) - 1) * 4deg));
+  transition: transform 0.22s ease;
+}
+
+.series-atlas-card:hover .series-stack-book {
+  transform: rotate(calc((var(--stack-i, 0) - 1) * 6deg)) translateY(-2px);
+}
+
+.series-stack-book img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.series-mini-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: linear-gradient(145deg, #7f4961, #362738);
+}
+
+.series-stack-empty {
+  width: 50px;
+  height: 66px;
+  border-radius: 8px;
+  background: #f3edf7;
+  color: #9684a3;
+  display: grid;
+  place-items: center;
+}
+
+.series-card-meta {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.series-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.series-card-top strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #241d29;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-card-count {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1e8f5;
+  color: #68467a;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.series-card-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #7c7284;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-card-progress {
+  display: grid;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.series-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: #ece5f0;
+  overflow: hidden;
+}
+
+.series-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b5ea3, #c9866b);
+}
+
+.series-card-progress small {
+  font-size: 0.72rem;
+  color: #8b8193;
+}
+
+/* ================================================================ */
+/* GRAND SERIES JOURNEY MAP BOARD + 5 THEMES                        */
+/* ================================================================ */
+.series-map-board {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(26px, 4vw, 48px);
+  border-radius: 34px;
+  border: 1.5px solid var(--map-border);
+  background: var(--map-bg);
+  color: var(--map-ink);
+  box-shadow: 0 24px 64px var(--map-shadow);
+
+  /* Default theme: noir */
+  --map-bg: radial-gradient(circle at 85% 12%, rgba(176, 56, 76, 0.25), transparent 42%),
+            radial-gradient(circle at 12% 85%, rgba(214, 158, 72, 0.14), transparent 45%),
+            linear-gradient(155deg, #17131d 0%, #211a29 55%, #16131c 100%);
+  --map-border: rgba(226, 179, 130, 0.24);
+  --map-shadow: rgba(16, 10, 22, 0.32);
+  --map-ink: #f8f4ee;
+  --map-muted: #b6abb9;
+  --map-accent: #e6a964;
+  --map-accent-strong: #c94c5b;
+  --map-path: rgba(230, 169, 100, 0.58);
+  --map-node-bg: rgba(36, 29, 44, 0.88);
+  --map-node-border: rgba(235, 198, 155, 0.22);
+  --map-grid-line: rgba(255, 255, 255, 0.045);
+}
+
+.series-map-board.series-theme-parchment {
+  --map-bg: radial-gradient(circle at 85% 15%, rgba(212, 164, 96, 0.26), transparent 44%),
+            radial-gradient(circle at 10% 85%, rgba(182, 128, 74, 0.18), transparent 46%),
+            linear-gradient(155deg, #faf3e5 0%, #f3e6cf 55%, #f7edda 100%);
+  --map-border: #d9c3a0;
+  --map-shadow: rgba(94, 65, 32, 0.14);
+  --map-ink: #2c2117;
+  --map-muted: #78634d;
+  --map-accent: #a6692b;
+  --map-accent-strong: #8a4b1e;
+  --map-path: rgba(166, 105, 43, 0.6);
+  --map-node-bg: rgba(255, 251, 244, 0.92);
+  --map-node-border: rgba(176, 133, 84, 0.32);
+  --map-grid-line: rgba(130, 92, 50, 0.07);
+}
+
+.series-map-board.series-theme-jade {
+  --map-bg: radial-gradient(circle at 80% 10%, rgba(100, 179, 144, 0.24), transparent 42%),
+            radial-gradient(circle at 15% 88%, rgba(219, 185, 114, 0.16), transparent 44%),
+            linear-gradient(155deg, #132521 0%, #1a352f 55%, #11211d 100%);
+  --map-border: rgba(140, 206, 176, 0.26);
+  --map-shadow: rgba(12, 34, 28, 0.3);
+  --map-ink: #f2f7f4;
+  --map-muted: #a9c2b8;
+  --map-accent: #7fd4b0;
+  --map-accent-strong: #dfb769;
+  --map-path: rgba(127, 212, 176, 0.55);
+  --map-node-bg: rgba(25, 50, 44, 0.88);
+  --map-node-border: rgba(144, 212, 182, 0.26);
+  --map-grid-line: rgba(255, 255, 255, 0.045);
+}
+
+.series-map-board.series-theme-rose {
+  --map-bg: radial-gradient(circle at 82% 14%, rgba(226, 146, 174, 0.28), transparent 44%),
+            radial-gradient(circle at 14% 85%, rgba(240, 188, 162, 0.24), transparent 46%),
+            linear-gradient(155deg, #fff5f8 0%, #f9e8ee 55%, #fdf3f6 100%);
+  --map-border: #e8c6d2;
+  --map-shadow: rgba(122, 56, 82, 0.13);
+  --map-ink: #38202c;
+  --map-muted: #886575;
+  --map-accent: #b85678;
+  --map-accent-strong: #993e60;
+  --map-path: rgba(184, 86, 120, 0.52);
+  --map-node-bg: rgba(255, 255, 255, 0.92);
+  --map-node-border: rgba(202, 134, 158, 0.34);
+  --map-grid-line: rgba(164, 82, 114, 0.06);
+}
+
+.series-map-board.series-theme-aurora {
+  --map-bg: radial-gradient(circle at 82% 12%, rgba(122, 92, 232, 0.32), transparent 45%),
+            radial-gradient(circle at 14% 86%, rgba(56, 189, 206, 0.24), transparent 46%),
+            linear-gradient(155deg, #121024 0%, #1d193d 55%, #111329 100%);
+  --map-border: rgba(160, 148, 240, 0.3);
+  --map-shadow: rgba(18, 14, 46, 0.35);
+  --map-ink: #f4f5ff;
+  --map-muted: #acaed2;
+  --map-accent: #7cd8f0;
+  --map-accent-strong: #b492ff;
+  --map-path: rgba(140, 206, 245, 0.58);
+  --map-node-bg: rgba(31, 28, 62, 0.88);
+  --map-node-border: rgba(160, 150, 240, 0.28);
+  --map-grid-line: rgba(255, 255, 255, 0.05);
+}
+
+.series-map-texture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--map-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--map-grid-line) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, #000 45%, transparent 100%);
+}
+
+.series-compass-rose {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 132px;
+  height: 132px;
+  color: var(--map-accent);
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.series-map-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 28px;
+  margin-bottom: 34px;
+  border-bottom: 1px dashed var(--map-node-border);
+}
+
+.series-map-title-block {
+  max-width: 660px;
+}
+
+.series-map-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--map-accent);
+}
+
+.series-map-header h2 {
+  margin: 8px 0 6px;
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--map-ink);
+}
+
+.series-map-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--map-accent);
+}
+
+.series-map-desc {
+  margin: 10px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: var(--map-muted);
+}
+
+.series-map-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.series-kpi-box {
+  min-width: 124px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--map-node-bg);
+  border: 1px solid var(--map-node-border);
+  backdrop-filter: blur(8px);
+  display: grid;
+  gap: 3px;
+}
+
+.series-kpi-box span {
+  font-size: 0.72rem;
+  color: var(--map-muted);
+}
+
+.series-kpi-box strong {
+  font-family: var(--font-space-mono), var(--font-noto-sans-thai), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--map-ink);
+}
+
+.series-kpi-box strong small {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--map-muted);
+}
+
+.series-kpi-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--map-node-border);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.series-kpi-bar span {
+  display: block;
+  height: 100%;
+  background: var(--map-accent);
+  border-radius: 999px;
+}
+
+.series-map-no-books {
+  position: relative;
+  z-index: 2;
+  padding: 54px 20px;
+  text-align: center;
+  color: var(--map-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ================================================================ */
+/* WINDING S-CURVE TRAIL LAYOUT                                     */
+/* ================================================================ */
+.series-trail {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 54px;
+  padding: 12px 34px 16px;
+}
+
+.series-trail-row {
+  position: relative;
+}
+
+.series-nodes-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px;
+  align-items: stretch;
+}
+
+/* Reverse visual flow on odd rows for genuine S-curve snake trail */
+.series-trail-row.is-reversed .series-nodes-row {
+  direction: rtl;
+}
+
+.series-trail-row.is-reversed .series-node-wrap {
+  direction: ltr;
+}
+
+.series-node-wrap {
+  position: relative;
+  display: flex;
+}
+
+/* Horizontal path line connecting nodes inside a row */
+.series-path-line {
+  position: absolute;
+  top: 50%;
+  width: 46px;
+  height: 0;
+  border-top: 3px dashed var(--map-path);
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.series-path-line.dir-right {
+  right: -46px;
+}
+
+.series-path-line.dir-left {
+  left: -46px;
+}
+
+.series-path-arrow {
+  position: relative;
+  top: -2px;
+  font-size: 0.72rem;
+  color: var(--map-accent);
+  text-shadow: 0 0 10px var(--map-accent);
+}
+
+/* Curved U-Turn bridge between snake rows */
+.series-turn-connector {
+  position: absolute;
+  top: 50%;
+  height: calc(100% + 54px);
+  width: 38px;
+  border: 3px dashed var(--map-path);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.series-turn-connector.turn-right {
+  right: -32px;
+  border-left: 0;
+  border-radius: 0 38px 38px 0;
+}
+
+.series-turn-connector.turn-left {
+  left: -32px;
+  border-right: 0;
+  border-radius: 38px 0 0 38px;
+}
+
+/* Individual Milestone Node Card */
+.series-node-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px 20px;
+  border-radius: 22px;
+  border: 1.5px solid var(--map-node-border);
+  background: var(--map-node-bg);
+  color: var(--map-ink);
+  text-align: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.series-node-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--map-accent);
+  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.22), 0 0 0 2px color-mix(in srgb, var(--map-accent) 30%, transparent);
+}
+
+.series-landmark {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.landmark-start {
+  background: var(--map-accent);
+  color: #ffffff;
+}
+
+.landmark-end {
+  background: var(--map-accent-strong);
+  color: #ffffff;
+}
+
+.series-pin-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.series-pin-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--map-accent);
+  color: #ffffff;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--map-accent) 45%, transparent);
+}
+
+.series-pin-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--map-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-status-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip-read {
+  background: rgba(34, 197, 94, 0.16);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.series-theme-parchment .chip-read,
+.series-theme-rose .chip-read {
+  background: #e4f6ea;
+  color: #1f7a3f;
+  border-color: #b7e4c7;
+}
+
+.chip-unread {
+  background: var(--map-node-border);
+  color: var(--map-muted);
+}
+
+/* Book Cover on Node */
+.series-node-cover {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #2b2333;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform 0.28s ease;
+}
+
+.series-node-card:hover .series-node-cover {
+  transform: scale(1.04) rotate(-1deg);
+}
+
+.series-node-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.series-cover-art-fallback {
+  width: 100%;
+  height: 100%;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #ffffff;
+  text-align: center;
+  background: linear-gradient(155deg, #7f4961, #322436);
+}
+
+.series-cover-art-fallback.genre-crime { background: linear-gradient(155deg, #8e3a46, #282130); }
+.series-cover-art-fallback.genre-classics { background: linear-gradient(155deg, #b07b4c, #523e31); }
+.series-cover-art-fallback.genre-wuxia { background: linear-gradient(155deg, #4d826c, #21403a); }
+.series-cover-art-fallback.genre-romance { background: linear-gradient(155deg, #d47f94, #844f66); }
+.series-cover-art-fallback.genre-manga { background: linear-gradient(155deg, #d9ab43, #825036); }
+
+.series-cover-art-fallback span {
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.series-cover-art-fallback strong {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.series-cover-rating {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(16, 14, 22, 0.84);
+  color: #fbbf24;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+
+.series-node-info {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+}
+
+.series-node-info h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--map-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.series-node-author {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--map-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-node-note {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--map-accent) 12%, transparent);
+  color: var(--map-ink);
+  font-size: 0.76rem;
+  font-style: italic;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ================================================================ */
+/* MILESTONE DETAIL MODAL                                           */
+/* ================================================================ */
+.series-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 12, 22, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.series-modal-card {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  border-radius: 26px;
+  background: #ffffff;
+  color: #26202a;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 22px;
+}
+
+.series-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e7dfe9;
+  background: #f8f5fa;
+  color: #5b5264;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.series-modal-body {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.series-modal-cover {
+  width: 150px;
+  height: 222px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+}
+
+.series-modal-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.series-modal-info {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+
+.series-modal-kicker {
+  font-family: var(--font-space-mono), var(--font-noto-sans-thai), sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #8c5a9c;
+}
+
+.series-modal-info h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: #211a26;
+}
+
+.series-modal-en {
+  margin: -4px 0 0;
+  font-size: 0.86rem;
+  color: #8b8294;
+}
+
+.series-modal-author {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #5d5466;
+}
+
+.series-modal-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.series-modal-pills span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3edf6;
+  color: #5f4870;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.series-modal-pills .pill-rating {
+  background: #fef3c7;
+  color: #9a6515;
+  font-weight: 700;
+}
+
+.series-modal-pills .pill-unread {
+  background: #f1eff4;
+  color: #847b8c;
+}
+
+.series-modal-note {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid #a66c33;
+  border-radius: 0 12px 12px 0;
+  background: #fbf7f1;
+  color: #4d3e30;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.series-modal-synopsis {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: #5d5665;
+  white-space: pre-line;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.series-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #eee8f0;
+}
+
+.series-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid #dfd6e5;
+  background: #faf7fc;
+  color: #593e6b;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.series-step-btn:hover:not(:disabled) {
+  background: #efe5f5;
+}
+
+.series-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.series-step-counter {
+  font-family: var(--font-space-mono), monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #867c8f;
+}
+
+/* ================================================================ */
+/* RESPONSIVE: VERTICAL JOURNEY TRAIL ON TABLET/MOBILE              */
+/* ================================================================ */
+@media (max-width: 960px) {
+  .series-trail {
+    padding: 8px 0 8px 22px;
+    gap: 20px;
+  }
+  .series-trail::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 24px;
+    bottom: 24px;
+    width: 3px;
+    border-left: 3px dashed var(--map-path);
+  }
+  .series-trail-row.is-reversed .series-nodes-row {
+    direction: ltr;
+  }
+  .series-nodes-row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .series-path-line,
+  .series-turn-connector {
+    display: none;
+  }
+  .series-node-wrap::before {
+    content: "";
+    position: absolute;
+    left: -21px;
+    top: 26px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--map-accent);
+    box-shadow: 0 0 0 4px var(--map-node-bg);
+  }
+  .series-modal-body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .series-modal-pills {
+    justify-content: center;
+  }
+}
